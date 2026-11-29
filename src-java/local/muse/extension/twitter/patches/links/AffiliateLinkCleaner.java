@@ -195,6 +195,30 @@ public class AffiliateLinkCleaner {
         }
     }
 
+    /**
+     * Media placeholders (pic.x.com / pic.twitter.com) are NOT
+     * links: the entity carrying one is the post's image/video
+     * attachment, and its url field holds the t.co URL the app
+     * matches the attachment by. Rewriting that field to the
+     * expanded pic URL (the "no t.co hop" write every real link
+     * gets) breaks the match, and the placeholder then renders
+     * as a visible, tappable-but-dead text link in the timeline
+     * (user report, 2026-11-29 — seen on plain short posts, not
+     * just long ones). Media is never an affiliate link, so it
+     * is excluded from cleaning entirely.
+     */
+    static boolean isMediaPlaceholder(String url) {
+        try {
+            if (url == null) return false;
+            String host = new URI(url).getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.ROOT);
+            return host.equals("pic.x.com") || host.equals("pic.twitter.com");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static void applyClean(
             Object entity, String expandedField, String urlField,
             String urlHttpsField, String displayField) {
@@ -202,6 +226,7 @@ public class AffiliateLinkCleaner {
             if (entity == null) return;
             String expanded = getField(entity, expandedField);
             if (expanded == null || expanded.isEmpty()) return;
+            if (isMediaPlaceholder(expanded)) return;
 
             // LOCAL cleaning only, synchronously: strip affiliate /
             // tracking parts and unwrap nested destinations — no
