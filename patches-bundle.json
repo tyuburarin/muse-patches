@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T10:10:00",
-  "description": "Muse Patches 0.7.15 — fix: media placeholders (pic.x.com) are no longer touched by the affiliate cleaner. Rewriting a media entity's url field broke the app's attachment matching, so the pic.x.com placeholder showed as a dead text link in the timeline. Media entities are now excluded entirely. Includes the 0.7.14 entity-walk fix and 0.7.13's 'Hide menu items'.",
-  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.15/muse-patches-0.7.15.mpp",
+  "created_at": "2026-11-29T10:48:00",
+  "description": "Muse Patches 0.7.16 — second fix for pic.x.com placeholders rendering as text links. The user's on-device A/B (patch off = gone, patch on = shown) proved the affiliate patch is the cause; the 0.7.15 guard judged media by the expanded URL's parsed host and some media shapes slipped past it. Media is now excluded by entity TYPE in the core hook (c0 and subclasses never touched), the placeholder match is plain string matching on both url fields, and writeCleaned refuses media as a last line. Includes 0.7.13 'Hide menu items' and the 0.7.14 button fix.",
+  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.16/muse-patches-0.7.16.mpp",
   "signature_download_url": "",
-  "version": "0.7.15"
+  "version": "0.7.16"
 }

@@ -159,6 +159,11 @@ public class AffiliateLinkCleaner {
      * which is why this constructor hook exists.
      */
     public static void cleanCoreUrlEntity(Object entity) {
+        // Media entities share p1's constructor; exclude them by
+        // TYPE, not by field values — their url/expanded fields
+        // are attachment match keys and must never be rewritten,
+        // whatever shape the URLs are in at construction time.
+        if (entity == null || isMediaEntity(entity)) return;
         applyClean(entity, "f", "e", null, "g");
     }
 
@@ -208,15 +213,35 @@ public class AffiliateLinkCleaner {
      * is excluded from cleaning entirely.
      */
     static boolean isMediaPlaceholder(String url) {
+        // Plain string matching, no URI parsing: media URLs reach
+        // the hooks in several shapes (with/without scheme, on
+        // different fields), and a parsed-host check silently
+        // misses the scheme-less ones — that miss is what let
+        // 0.7.15 keep rewriting media entities even with the
+        // guard in place (user's on-device A/B, 2026-11-29:
+        // patch off = no pic links, patch on = pic links).
+        if (url == null) return false;
+        String u = url.toLowerCase(Locale.ROOT);
+        return u.contains("://pic.x.com/")
+                || u.contains("://pic.twitter.com/")
+                || u.startsWith("pic.x.com/")
+                || u.startsWith("pic.twitter.com/");
+    }
+
+    /** True when the object is a media entity (c0 or a subclass). */
+    private static boolean isMediaEntity(Object entity) {
         try {
-            if (url == null) return false;
-            String host = new URI(url).getHost();
-            if (host == null) return false;
-            host = host.toLowerCase(Locale.ROOT);
-            return host.equals("pic.x.com") || host.equals("pic.twitter.com");
-        } catch (Exception e) {
-            return false;
+            Class<?> c = entity.getClass();
+            while (c != null) {
+                if (c.getName().equals(
+                        "com.twitter.model.core.entity.c0")) {
+                    return true;
+                }
+                c = c.getSuperclass();
+            }
+        } catch (Throwable ignored) {
         }
+        return false;
     }
 
     private static void applyClean(
@@ -227,6 +252,12 @@ public class AffiliateLinkCleaner {
             String expanded = getField(entity, expandedField);
             if (expanded == null || expanded.isEmpty()) return;
             if (isMediaPlaceholder(expanded)) return;
+            // Belt and braces: if the URL field (not the expanded
+            // one) carries the media placeholder, this entity is
+            // media in a shape the expanded check didn't catch.
+            String urlValue = urlField != null
+                    ? getField(entity, urlField) : null;
+            if (isMediaPlaceholder(urlValue)) return;
 
             // LOCAL cleaning only, synchronously: strip affiliate /
             // tracking parts and unwrap nested destinations — no
@@ -256,6 +287,13 @@ public class AffiliateLinkCleaner {
             Object entity, String expandedField, String urlField,
             String urlHttpsField, String displayField,
             String originalExpanded, String cleaned) {
+        // Last-line defence, covering every caller (auto path,
+        // background resolver swap, menu handler): a media
+        // placeholder is never written anywhere.
+        if (isMediaPlaceholder(originalExpanded)
+                || isMediaPlaceholder(cleaned)) {
+            return;
+        }
         try {
             setField(entity, expandedField, cleaned);
             setField(entity, urlField, cleaned);
