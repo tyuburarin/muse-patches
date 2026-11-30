@@ -93,6 +93,20 @@ public class ButtonPressHandler {
         }
     }
 
+    /** Pixel area of a "WxH" resolution string, or -1 when unparseable. */
+    private static long resolutionArea(String resolution) {
+        if (resolution == null) return -1;
+        int x = resolution.indexOf('x');
+        if (x <= 0) return -1;
+        try {
+            long w = Long.parseLong(resolution.substring(0, x).trim());
+            long h = Long.parseLong(resolution.substring(x + 1).trim());
+            return w * h;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     private static String buildCopyPayload(Tweet tweet, String translated) throws Exception {
         StringBuilder sb = new StringBuilder();
 
@@ -124,11 +138,33 @@ public class ButtonPressHandler {
             sb.append(text);
         }
 
-        // Media URLs, one per line.
+        // Media URLs, one per line. A video media item expands to one entry
+        // per resolution variant; copy only the highest-resolution variant.
+        // Image groups hold a single entry and are copied as before.
         boolean hasMedia = false;
         try {
             ArrayList<ArrayList<Media>> mediaGroups = tweet.getMediaList();
             for (ArrayList<Media> group : mediaGroups) {
+                if (group == null || group.isEmpty()) continue;
+                Media first = group.get(0);
+                if (first != null && first.type == 1) {
+                    Media best = null;
+                    long bestArea = -1;
+                    for (Media media : group) {
+                        if (media == null || media.url == null || media.url.isEmpty()) continue;
+                        long area = resolutionArea(media.resolution);
+                        if (best == null || area > bestArea) {
+                            best = media;
+                            bestArea = area;
+                        }
+                    }
+                    if (best != null) {
+                        if (sb.length() > 0) sb.append('\n');
+                        sb.append(best.url);
+                        hasMedia = true;
+                    }
+                    continue;
+                }
                 for (Media media : group) {
                     if (media.url == null || media.url.isEmpty()) continue;
                     String url = media.type == 0 ? media.url.split("\\?")[0] : media.url;
