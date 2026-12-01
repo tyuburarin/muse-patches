@@ -76,9 +76,17 @@ public final class DisplayedTranslation {
     }
 
     // --- Selectable post text (detail screen) -------------------------------
-    // The focal text views are real TextViews, but native selection never
-    // becomes usable. Force the selectable flag deferred, so the call lands
-    // after X's own bind sequence for the same pass has fully completed.
+    // The focal ORIGINAL text is a real TextView, but native selection never
+    // becomes usable (X installs LinkMovementMethod after enabling it).
+    // Force the selectable state deferred, so the call lands after X's own
+    // bind sequence for the same pass has fully completed.
+    // The TRANSLATED body is a different story: the 0.7.21 tint probe proved
+    // on device that no TextView carries it in the translated state (the
+    // original view's tint disappears and no other view tints) — it is drawn
+    // by the custom rich-text renderer, like timeline text, so in-place
+    // selection cannot be forced. Translated text is instead selected in
+    // the "テキストを選択" share-menu dialog (ButtonPressHandler), which
+    // shows the displayed text in a native selectable TextView.
 
     private static void applySelectable(TextView view) {
         try {
@@ -101,106 +109,11 @@ public final class DisplayedTranslation {
         view.post(() -> applySelectable(view));
     }
 
-    /**
-     * Entry point for the translation body text: all focal translated text
-     * is applied through Lcom/twitter/translation/util/e;.c(CharSequence),
-     * which crossfades the text on TextView(s) held inside its callback
-     * objects (a TextView[] in translation/util/d). The view the earlier
-     * translation-render hook reached was only a caption label, so the
-     * translated body stayed unselectable on device. Resolve every
-     * TextView reachable within one hop of the util instance — by field
-     * TYPE, never by obfuscated name — and force selection on each,
-     * immediately deferred and once more after the crossfade animation
-     * has ended (it re-sets the text on animation end).
-     */
-    public static void forceTranslationBodySelectable(Object utilE) {
-        if (utilE == null) return;
-        try {
-            java.util.LinkedHashSet<TextView> views =
-                    new java.util.LinkedHashSet<>();
-            collectTextViews(utilE, views, 0);
-            for (final TextView view : views) {
-                forceSelectableDeferred(view);
-                // PROBE (0.7.21 only): red tint marks the translation-body
-                // view(s); staged re-asserts test whether a later bind or
-                // the crossfade end overrides the force.
-                try {
-                    view.post(() -> view.setBackgroundColor(0x2AFF0000));
-                    view.postDelayed(() -> {
-                        applySelectable(view);
-                        view.setBackgroundColor(0x2AFF0000);
-                    }, 300L);
-                    view.postDelayed(() -> {
-                        applySelectable(view);
-                        view.setBackgroundColor(0x2AFF0000);
-                    }, 800L);
-                    view.postDelayed(() -> {
-                        applySelectable(view);
-                        view.setBackgroundColor(0x2AFF0000);
-                    }, 2000L);
-                } catch (Exception ignored) {
-                }
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    private static void collectTextViews(
-            Object o, java.util.Set<TextView> out, int depth) {
-        if (o == null || depth > 1) return;
-        Class<?> c = o.getClass();
-        while (c != null && c != Object.class) {
-            java.lang.reflect.Field[] fields;
-            try {
-                fields = c.getDeclaredFields();
-            } catch (Exception e) {
-                return;
-            }
-            for (java.lang.reflect.Field f : fields) {
-                try {
-                    f.setAccessible(true);
-                    Object val = f.get(o);
-                    if (val instanceof TextView) {
-                        out.add((TextView) val);
-                    } else if (val instanceof TextView[]) {
-                        for (TextView t : (TextView[]) val) {
-                            if (t != null) out.add(t);
-                        }
-                    } else if (depth == 0 && val != null
-                            && !val.getClass().getName().startsWith("java.")
-                            && !(val instanceof CharSequence)) {
-                        collectTextViews(val, out, depth + 1);
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-            c = c.getSuperclass();
-        }
-    }
-
     /** Hook target: the focal text-content delegate's set-text method.
      *  Its field c is the detail screen's main TextView (verified on 12.19.1). */
     public static void forceFocalSelectable(Object delegate) {
         try {
-            final TextView view = (TextView) field(delegate, "c");
-            forceSelectableDeferred(view);
-            // PROBE (0.7.21 only): blue tint marks the original-text view.
-            if (view != null) view.post(() -> view.setBackgroundColor(0x2A0000FF));
-        } catch (Exception ignored) {
-        }
-    }
-
-    /** Hook target: the focal translation render lambdas. The displayed
-     *  (translated) text lives in the TextView extracted exactly as in
-     *  trackFocal. */
-    public static void forceTranslationSelectable(Object consumer, Object state) {
-        try {
-            boolean grok = state.getClass().getName().equals(
-                    "com.twitter.tweetview.focal.ui.translation.v");
-            final TextView view = (TextView) field(field(consumer, "b"), grok ? "b" : "c");
-            forceSelectableDeferred(view);
-            // PROBE (0.7.21 only): green tint marks the render-delegate view.
-            if (view != null) view.post(() -> view.setBackgroundColor(0x2A00FF00));
+            forceSelectableDeferred((TextView) field(delegate, "c"));
         } catch (Exception ignored) {
         }
     }

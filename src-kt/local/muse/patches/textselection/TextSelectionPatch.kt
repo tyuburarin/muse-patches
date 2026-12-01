@@ -8,41 +8,28 @@ import local.muse.patches.entity.entityGenerator
 import local.muse.utils.extendWithBundled
 
 /**
- * Forces native text selection on the detail (focal) screen's post text.
+ * Forces native text selection on the detail (focal) screen's ORIGINAL
+ * post text.
  *
  * Verified against X 12.19.1: the focal text-content delegate
- * (tweetview/focal/ui/textcontent/f) holds the main text in a real TextView
- * (its field c) set through f(CharSequence), and the focal translation
- * renderers (translation/f0 standard, translation/b Grok) display the
- * translated text in a TextView of their own. The hooks only add a deferred
- * setTextIsSelectable(true) call in the extension; X's rendering, movement
- * method and link handling are left untouched. Timeline text is drawn by a
- * custom View (TextContentView) and cannot be made selectable this way.
+ * (tweetview/focal/ui/textcontent/f) holds the main text in a real
+ * TextView (its field c) set through f(CharSequence). X enables
+ * selection there and then installs LinkMovementMethod, which leaves
+ * long-press selection dead; the extension re-asserts the selectable
+ * state together with ArrowKeyMovementMethod, the movement method AOSP
+ * pairs with selectable text (TextView itself still dispatches taps on
+ * ClickableSpans).
+ *
+ * The TRANSLATED body cannot be covered this way: a tint probe build
+ * (0.7.21) proved on device that in the translated state no TextView
+ * carries the body text — it is drawn by the custom rich-text renderer,
+ * like timeline text (also a custom-drawn view). Translated text is
+ * selected instead in the "テキストを選択" share-menu dialog, which
+ * presents the displayed text in a native selectable TextView.
  */
 private val focalTextSetFingerprint = Fingerprint(
     definingClass = "Lcom/twitter/tweetview/focal/ui/textcontent/f;",
     name = "f",
-    parameters = listOf("Ljava/lang/CharSequence;"),
-    returnType = "V",
-)
-
-private class TranslationRenderFingerprint(type: String) : Fingerprint(
-    definingClass = type,
-    name = "invoke",
-    parameters = listOf("Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-)
-
-/**
- * Every focal translated body text is applied through
- * translation/util/e.c(CharSequence) (a crossfade helper holding the
- * body TextView(s) inside its callback objects). The render delegates'
- * own TextViews turned out to be caption labels only, so the body is
- * forced from here instead.
- */
-private val translationBodyApplyFingerprint = Fingerprint(
-    definingClass = "Lcom/twitter/translation/util/e;",
-    name = "c",
     parameters = listOf("Ljava/lang/CharSequence;"),
     returnType = "V",
 )
@@ -54,7 +41,7 @@ private val EXTENSION_CLASS =
 val textSelectionPatch =
     bytecodePatch(
         name = "Selectable post text (detail)",
-        description = "Makes the post text on the detail screen (original and translated) selectable with a long press, so any part of it can be copied. Timeline text is drawn by a custom view and is not covered.",
+        description = "Makes the original post text on the detail screen selectable with a long press, so any part of it can be copied. The translated text is drawn by a custom renderer and cannot be selected in place; use the 'テキストを選択' share-menu entry for it instead.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_X)
@@ -67,19 +54,6 @@ val textSelectionPatch =
             focalTextSetFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p0}, $EXTENSION_CLASS->forceFocalSelectable(Ljava/lang/Object;)V",
-            )
-            listOf(
-                "Lcom/twitter/tweetview/focal/ui/translation/f0;",
-                "Lcom/twitter/tweetview/focal/ui/translation/b;",
-            ).forEach { type ->
-                TranslationRenderFingerprint(type).method.addInstructions(
-                    0,
-                    "invoke-static {p0, p1}, $EXTENSION_CLASS->forceTranslationSelectable(Ljava/lang/Object;Ljava/lang/Object;)V",
-                )
-            }
-            translationBodyApplyFingerprint.method.addInstructions(
-                0,
-                "invoke-static {p0}, $EXTENSION_CLASS->forceTranslationBodySelectable(Ljava/lang/Object;)V",
             )
         }
     }

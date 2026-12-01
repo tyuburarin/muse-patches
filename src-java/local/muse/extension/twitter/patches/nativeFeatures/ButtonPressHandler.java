@@ -1,12 +1,17 @@
 package local.muse.extension.twitter.patches.nativeFeatures;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
 import android.view.View;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
@@ -23,10 +28,12 @@ public class ButtonPressHandler {
     private static final String TAG_COPY = "CopyPostText";
     private static final String TAG_SAVE = "SaveToMuse";
     private static final String TAG_CLEAN = "CleanAffiliateLink";
+    private static final String TAG_SELECT = "SelectPostText";
 
     public static boolean isButtonPressed(Object buttonPressed) {
         String tag = String.valueOf(buttonPressed);
-        return TAG_COPY.equals(tag) || TAG_SAVE.equals(tag) || TAG_CLEAN.equals(tag);
+        return TAG_COPY.equals(tag) || TAG_SAVE.equals(tag) || TAG_CLEAN.equals(tag)
+                || TAG_SELECT.equals(tag);
     }
 
     public static void buttonPressAction(Context context, Object buttonPressed, Object tweetObject) {
@@ -40,6 +47,8 @@ public class ButtonPressHandler {
             Tweet tweet = new Tweet(tweetObject);
             if (TAG_COPY.equals(tag)) {
                 copyPostText(context, tweet, source);
+            } else if (TAG_SELECT.equals(tag)) {
+                showSelectableTextDialog(context, tweet, source);
             } else if (TAG_SAVE.equals(tag)) {
                 forwardToSpace(context, tweet);
             } else if (TAG_CLEAN.equals(tag)) {
@@ -69,6 +78,70 @@ public class ButtonPressHandler {
         if (clipboard == null) return;
         clipboard.setPrimaryClip(ClipData.newPlainText("Post", payload));
         Toast.makeText(context, "コピーしました", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Opens the displayed post text (the translation when one is shown, the
+     * original otherwise) in a dialog whose TextView supports native
+     * long-press selection. This is the route for translated text: on the
+     * detail screen it is drawn by X's custom rich-text renderer, so it
+     * cannot be made selectable in place.
+     */
+    private static void showSelectableTextDialog(Context context, Tweet tweet, View source)
+            throws Exception {
+        String text = null;
+        try {
+            text = DisplayedTranslation.getText(tweet.getTweetId(), source);
+        } catch (Exception ignored) {
+        }
+        if (text == null || text.trim().isEmpty()) text = tweet.getText();
+        if (text == null || text.trim().isEmpty()) {
+            Toast.makeText(context, "表示できるテキストがありません", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Activity activity = unwrapActivity(context);
+        if (activity == null || activity.isFinishing()) {
+            // No window to attach a dialog to: fall back to a full copy.
+            ClipboardManager clipboard =
+                    (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Post", text));
+                Toast.makeText(context, "全文をコピーしました", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        final String body = text;
+        float density = activity.getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * density);
+        TextView textView = new TextView(activity);
+        textView.setText(body);
+        textView.setTextIsSelectable(true);
+        textView.setTextSize(16);
+        textView.setPadding(pad, pad / 2, pad, pad / 2);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(textView);
+        new AlertDialog.Builder(activity)
+                .setTitle("テキストを選択")
+                .setView(scroll)
+                .setNeutralButton("全文コピー", (dialog, which) -> {
+                    ClipboardManager clipboard = (ClipboardManager)
+                            activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Post", body));
+                        Toast.makeText(activity, "コピーしました", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setPositiveButton("閉じる", null)
+                .show();
+    }
+
+    private static Activity unwrapActivity(Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper) {
+            if (current instanceof Activity) return (Activity) current;
+            current = ((ContextWrapper) current).getBaseContext();
+        }
+        return current instanceof Activity ? (Activity) current : null;
     }
 
     private static void forwardToSpace(Context context, Tweet tweet) throws Exception {

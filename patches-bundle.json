@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T13:48:30",
-  "description": "Muse Patches 0.7.21 — DIAGNOSTIC build for Selectable post text (detail): tints the forced views (blue = original text view, red = translation body view(s) via util/e.c, green = translation render-delegate view) so one screenshot shows which view actually displays the translated text; the translation force is also re-asserted in stages. Tints are removed in the next build once the view is identified.",
-  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.21/muse-patches-0.7.21.mpp",
+  "created_at": "2026-12-01T13:58:28",
+  "description": "Muse Patches 0.7.22 — Selectable text, final shape: the detail screen ORIGINAL text is selectable in place (0.7.19, confirmed on device). The TRANSLATED body is drawn by X custom rich-text renderer (proven by the 0.7.21 tint probe: no TextView carries it), so it cannot be selected in place; new share-menu entry テキストを選択 opens the displayed text (translation when shown) in a dialog with native selection, plus a 全文コピー button. Diagnostic tints and the dead translation-view forces are removed.",
+  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.22/muse-patches-0.7.22.mpp",
   "signature_download_url": "",
-  "version": "0.7.21"
+  "version": "0.7.22"
 }

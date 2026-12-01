@@ -13,6 +13,10 @@ public class Pref {
         return true;
     }
 
+    public static boolean selectTextButton() {
+        return true;
+    }
+
     public static boolean postHeaderButtons() {
         return true;
     }

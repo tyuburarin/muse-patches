@@ -55,6 +55,29 @@ val cleanAffiliateLinkSharePatch =
     }
 
 @Suppress("unused")
+val selectPostTextSharePatch =
+    bytecodePatch(
+        name = "Select post text",
+        description = "Adds a 'テキストを選択' entry to the post share menu that opens the displayed post text (the translation when one is shown) in a dialog with native text selection, so any part of it can be copied. Covers the translated text, which is drawn by a custom renderer and cannot be selected in place.",
+        default = true,
+    ) {
+        compatibleWith(COMPATIBILITY_X)
+
+        extendWithBundled("extensions/muse-patches.dex")
+
+        dependsOn(shareMenuButtonOnClickHook, entityGenerator, displayedTranslationPatch)
+
+        execute {
+            shareMenuButtonInjection(
+                actionName = "SelectPostText",
+                prefFunctionName = "selectTextButton",
+                stringId = "テキストを選択",
+                iconId = "ic_vector_grok_text",
+            )
+        }
+    }
+
+@Suppress("unused")
 val saveToMuseSharePatch =
     bytecodePatch(
         name = "Save to Muse",
