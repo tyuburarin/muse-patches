@@ -75,6 +75,43 @@ public final class DisplayedTranslation {
         }
     }
 
+    // --- Selectable post text (detail screen) -------------------------------
+    // The focal text views are real TextViews, but native selection never
+    // becomes usable. Force the selectable flag deferred, so the call lands
+    // after X's own bind sequence for the same pass has fully completed.
+
+    private static void forceSelectableDeferred(final TextView view) {
+        if (view == null) return;
+        view.post(() -> {
+            try {
+                view.setTextIsSelectable(true);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    /** Hook target: the focal text-content delegate's set-text method.
+     *  Its field c is the detail screen's main TextView (verified on 12.19.1). */
+    public static void forceFocalSelectable(Object delegate) {
+        try {
+            forceSelectableDeferred((TextView) field(delegate, "c"));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Hook target: the focal translation render lambdas. The displayed
+     *  (translated) text lives in the TextView extracted exactly as in
+     *  trackFocal. */
+    public static void forceTranslationSelectable(Object consumer, Object state) {
+        try {
+            boolean grok = state.getClass().getName().equals(
+                    "com.twitter.tweetview.focal.ui.translation.v");
+            TextView view = (TextView) field(field(consumer, "b"), grok ? "b" : "c");
+            forceSelectableDeferred(view);
+        } catch (Exception ignored) {
+        }
+    }
+
     private static void bind(TextView view, Object tweet, String text) throws Exception {
         bindings.put(view, new Binding(tweet == null ? null : new Tweet(tweet).getTweetId(), text));
     }
