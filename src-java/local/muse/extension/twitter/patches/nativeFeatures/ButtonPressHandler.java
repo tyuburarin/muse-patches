@@ -99,6 +99,13 @@ public class ButtonPressHandler {
             Toast.makeText(context, "表示できるテキストがありません", Toast.LENGTH_SHORT).show();
             return;
         }
+        showSelectDialog(context, text);
+    }
+
+    /** Shows the テキストを選択 dialog for an already-resolved body text.
+     *  Also called from the focal long-press handler in
+     *  DisplayedTranslation. */
+    public static void showSelectDialog(Context context, String text) {
         Activity activity = unwrapActivity(context);
         if (activity == null || activity.isFinishing()) {
             // No window to attach a dialog to: fall back to a full copy.

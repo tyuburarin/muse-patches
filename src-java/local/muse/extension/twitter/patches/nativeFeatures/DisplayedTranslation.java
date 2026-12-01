@@ -45,6 +45,7 @@ public final class DisplayedTranslation {
                     : !flag(state, "b") && flag(state, "c") && translation != null);
             String text = shown ? (String) field(field(translation, grok ? "g" : "e"), "a") : null;
             bind(view, tweet, text);
+            installLongPress(view);
             logBinding(grok ? "focal-grok" : "focal-standard", view);
         } catch (Exception e) {
             // A failed rebind must invalidate any text belonging to the previous post.
@@ -116,6 +117,61 @@ public final class DisplayedTranslation {
             forceSelectableDeferred((TextView) field(delegate, "c"));
         } catch (Exception ignored) {
         }
+    }
+
+    // --- Long-press on a focal post opens the select dialog ------------------
+    // The translated body is custom-drawn and cannot be selected in place,
+    // so the closest gesture is: long-press the post on the detail screen
+    // while its translation is shown, and the テキストを選択 dialog opens
+    // directly. Installed once per TweetView root, from the focal
+    // translation binding; the handler re-checks at press time that a
+    // translation for THIS root is currently displayed, and declines
+    // (returns false) otherwise, leaving every other long-press alone.
+    // The root only receives the long-press where a child did not consume
+    // the touch (link spans and media keep their own handling).
+
+    private static final java.util.Set<View> longPressRoots =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    private static void installLongPress(TextView view) {
+        try {
+            final View root = tweetRoot(view);
+            if (root == null) return;
+            synchronized (longPressRoots) {
+                if (!longPressRoots.add(root)) return;
+            }
+            root.post(() -> {
+                try {
+                    root.setLongClickable(true);
+                    root.setOnLongClickListener(v -> {
+                        try {
+                            String text = displayedTextForRoot(v);
+                            if (text == null) return false;
+                            ButtonPressHandler.showSelectDialog(v.getContext(), text);
+                            return true;
+                        } catch (Exception e) {
+                            return false;
+                        }
+                    });
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** The displayed (translated) text bound to this TweetView root, or
+     *  null when no translation is currently shown for it. */
+    public static String displayedTextForRoot(View root) {
+        for (java.util.Map.Entry<TextView, Binding> entry : bindings.entrySet()) {
+            TextView view = entry.getKey();
+            Binding binding = entry.getValue();
+            if (view == null || binding.text == null
+                    || binding.text.trim().isEmpty()) continue;
+            if (!view.isShown()) continue;
+            if (tweetRoot(view) == root) return binding.text;
+        }
+        return null;
     }
 
     private static void bind(TextView view, Object tweet, String text) throws Exception {
