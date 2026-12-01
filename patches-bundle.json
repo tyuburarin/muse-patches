@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T12:07:38",
-  "description": "Muse Patches 0.7.18 — new patch: Selectable post text (detail). Forces native text selection on the detail screen post text (original and translated) so any part can be long-pressed and copied; link handling untouched. Timeline text is custom-drawn and not covered. Includes 0.7.17 (copy only the highest-resolution video variant).",
-  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.18/muse-patches-0.7.18.mpp",
+  "created_at": "2026-12-01T13:28:31",
+  "description": "Muse Patches 0.7.19 — Selectable post text (detail) v2: also restore ArrowKeyMovementMethod after forcing selection. X installs LinkMovementMethod after enabling selection, which left long-press selection dead on device (0.7.18); AOSP pairs selectable text with ArrowKeyMovementMethod and still dispatches ClickableSpan taps itself. Includes 0.7.17 (highest-resolution video variant only in Copy post text).",
+  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.19/muse-patches-0.7.19.mpp",
   "signature_download_url": "",
-  "version": "0.7.18"
+  "version": "0.7.19"
 }

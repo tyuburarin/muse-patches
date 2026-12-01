@@ -85,6 +85,15 @@ public final class DisplayedTranslation {
         view.post(() -> {
             try {
                 view.setTextIsSelectable(true);
+                // setTextIsSelectable early-returns when the flag is already
+                // true, so it cannot undo a movement method X installed after
+                // enabling selection (the focal delegate sets
+                // LinkMovementMethod, which leaves long-press selection dead
+                // on device). Restore the movement method AOSP pairs with
+                // selectable text; TextView itself then still dispatches
+                // taps on ClickableSpans.
+                view.setMovementMethod(
+                        android.text.method.ArrowKeyMovementMethod.getInstance());
             } catch (Exception ignored) {
             }
         });
