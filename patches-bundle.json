@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T13:43:22",
-  "description": "Muse Patches 0.7.20 — Selectable post text (detail) v3: the translated body text is applied through translation/util/e.c (a crossfade helper), not through the render delegates whose TextViews are only caption labels — 0.7.19 fixed the original text but the translated body stayed unselectable. The patch now hooks util/e.c and forces selection on the body TextView(s) it holds, again after the crossfade ends. Includes 0.7.17 (highest-resolution video variant only in Copy post text).",
-  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.20/muse-patches-0.7.20.mpp",
+  "created_at": "2026-12-01T13:48:30",
+  "description": "Muse Patches 0.7.21 — DIAGNOSTIC build for Selectable post text (detail): tints the forced views (blue = original text view, red = translation body view(s) via util/e.c, green = translation render-delegate view) so one screenshot shows which view actually displays the translated text; the translation force is also re-asserted in stages. Tints are removed in the next build once the view is identified.",
+  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.21/muse-patches-0.7.21.mpp",
   "signature_download_url": "",
-  "version": "0.7.20"
+  "version": "0.7.21"
 }

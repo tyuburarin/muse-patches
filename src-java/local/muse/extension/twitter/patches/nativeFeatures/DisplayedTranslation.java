@@ -121,8 +121,23 @@ public final class DisplayedTranslation {
             collectTextViews(utilE, views, 0);
             for (final TextView view : views) {
                 forceSelectableDeferred(view);
+                // PROBE (0.7.21 only): red tint marks the translation-body
+                // view(s); staged re-asserts test whether a later bind or
+                // the crossfade end overrides the force.
                 try {
-                    view.postDelayed(() -> applySelectable(view), 800L);
+                    view.post(() -> view.setBackgroundColor(0x2AFF0000));
+                    view.postDelayed(() -> {
+                        applySelectable(view);
+                        view.setBackgroundColor(0x2AFF0000);
+                    }, 300L);
+                    view.postDelayed(() -> {
+                        applySelectable(view);
+                        view.setBackgroundColor(0x2AFF0000);
+                    }, 800L);
+                    view.postDelayed(() -> {
+                        applySelectable(view);
+                        view.setBackgroundColor(0x2AFF0000);
+                    }, 2000L);
                 } catch (Exception ignored) {
                 }
             }
@@ -167,7 +182,10 @@ public final class DisplayedTranslation {
      *  Its field c is the detail screen's main TextView (verified on 12.19.1). */
     public static void forceFocalSelectable(Object delegate) {
         try {
-            forceSelectableDeferred((TextView) field(delegate, "c"));
+            final TextView view = (TextView) field(delegate, "c");
+            forceSelectableDeferred(view);
+            // PROBE (0.7.21 only): blue tint marks the original-text view.
+            if (view != null) view.post(() -> view.setBackgroundColor(0x2A0000FF));
         } catch (Exception ignored) {
         }
     }
@@ -179,8 +197,10 @@ public final class DisplayedTranslation {
         try {
             boolean grok = state.getClass().getName().equals(
                     "com.twitter.tweetview.focal.ui.translation.v");
-            TextView view = (TextView) field(field(consumer, "b"), grok ? "b" : "c");
+            final TextView view = (TextView) field(field(consumer, "b"), grok ? "b" : "c");
             forceSelectableDeferred(view);
+            // PROBE (0.7.21 only): green tint marks the render-delegate view.
+            if (view != null) view.post(() -> view.setBackgroundColor(0x2A00FF00));
         } catch (Exception ignored) {
         }
     }
