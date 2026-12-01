@@ -80,23 +80,87 @@ public final class DisplayedTranslation {
     // becomes usable. Force the selectable flag deferred, so the call lands
     // after X's own bind sequence for the same pass has fully completed.
 
+    private static void applySelectable(TextView view) {
+        try {
+            view.setTextIsSelectable(true);
+            // setTextIsSelectable early-returns when the flag is already
+            // true, so it cannot undo a movement method X installed after
+            // enabling selection (the focal delegate sets
+            // LinkMovementMethod, which leaves long-press selection dead
+            // on device). Restore the movement method AOSP pairs with
+            // selectable text; TextView itself then still dispatches
+            // taps on ClickableSpans.
+            view.setMovementMethod(
+                    android.text.method.ArrowKeyMovementMethod.getInstance());
+        } catch (Exception ignored) {
+        }
+    }
+
     private static void forceSelectableDeferred(final TextView view) {
         if (view == null) return;
-        view.post(() -> {
-            try {
-                view.setTextIsSelectable(true);
-                // setTextIsSelectable early-returns when the flag is already
-                // true, so it cannot undo a movement method X installed after
-                // enabling selection (the focal delegate sets
-                // LinkMovementMethod, which leaves long-press selection dead
-                // on device). Restore the movement method AOSP pairs with
-                // selectable text; TextView itself then still dispatches
-                // taps on ClickableSpans.
-                view.setMovementMethod(
-                        android.text.method.ArrowKeyMovementMethod.getInstance());
-            } catch (Exception ignored) {
+        view.post(() -> applySelectable(view));
+    }
+
+    /**
+     * Entry point for the translation body text: all focal translated text
+     * is applied through Lcom/twitter/translation/util/e;.c(CharSequence),
+     * which crossfades the text on TextView(s) held inside its callback
+     * objects (a TextView[] in translation/util/d). The view the earlier
+     * translation-render hook reached was only a caption label, so the
+     * translated body stayed unselectable on device. Resolve every
+     * TextView reachable within one hop of the util instance — by field
+     * TYPE, never by obfuscated name — and force selection on each,
+     * immediately deferred and once more after the crossfade animation
+     * has ended (it re-sets the text on animation end).
+     */
+    public static void forceTranslationBodySelectable(Object utilE) {
+        if (utilE == null) return;
+        try {
+            java.util.LinkedHashSet<TextView> views =
+                    new java.util.LinkedHashSet<>();
+            collectTextViews(utilE, views, 0);
+            for (final TextView view : views) {
+                forceSelectableDeferred(view);
+                try {
+                    view.postDelayed(() -> applySelectable(view), 800L);
+                } catch (Exception ignored) {
+                }
             }
-        });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void collectTextViews(
+            Object o, java.util.Set<TextView> out, int depth) {
+        if (o == null || depth > 1) return;
+        Class<?> c = o.getClass();
+        while (c != null && c != Object.class) {
+            java.lang.reflect.Field[] fields;
+            try {
+                fields = c.getDeclaredFields();
+            } catch (Exception e) {
+                return;
+            }
+            for (java.lang.reflect.Field f : fields) {
+                try {
+                    f.setAccessible(true);
+                    Object val = f.get(o);
+                    if (val instanceof TextView) {
+                        out.add((TextView) val);
+                    } else if (val instanceof TextView[]) {
+                        for (TextView t : (TextView[]) val) {
+                            if (t != null) out.add(t);
+                        }
+                    } else if (depth == 0 && val != null
+                            && !val.getClass().getName().startsWith("java.")
+                            && !(val instanceof CharSequence)) {
+                        collectTextViews(val, out, depth + 1);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            c = c.getSuperclass();
+        }
     }
 
     /** Hook target: the focal text-content delegate's set-text method.

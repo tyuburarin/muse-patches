@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T13:28:31",
-  "description": "Muse Patches 0.7.19 — Selectable post text (detail) v2: also restore ArrowKeyMovementMethod after forcing selection. X installs LinkMovementMethod after enabling selection, which left long-press selection dead on device (0.7.18); AOSP pairs selectable text with ArrowKeyMovementMethod and still dispatches ClickableSpan taps itself. Includes 0.7.17 (highest-resolution video variant only in Copy post text).",
-  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.19/muse-patches-0.7.19.mpp",
+  "created_at": "2026-12-01T13:43:22",
+  "description": "Muse Patches 0.7.20 — Selectable post text (detail) v3: the translated body text is applied through translation/util/e.c (a crossfade helper), not through the render delegates whose TextViews are only caption labels — 0.7.19 fixed the original text but the translated body stayed unselectable. The patch now hooks util/e.c and forces selection on the body TextView(s) it holds, again after the crossfade ends. Includes 0.7.17 (highest-resolution video variant only in Copy post text).",
+  "download_url": "https://github.com/tyuburarin/muse-patches/releases/download/0.7.20/muse-patches-0.7.20.mpp",
   "signature_download_url": "",
-  "version": "0.7.19"
+  "version": "0.7.20"
 }

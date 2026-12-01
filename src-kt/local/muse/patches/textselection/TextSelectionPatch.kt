@@ -33,6 +33,20 @@ private class TranslationRenderFingerprint(type: String) : Fingerprint(
     returnType = "Ljava/lang/Object;",
 )
 
+/**
+ * Every focal translated body text is applied through
+ * translation/util/e.c(CharSequence) (a crossfade helper holding the
+ * body TextView(s) inside its callback objects). The render delegates'
+ * own TextViews turned out to be caption labels only, so the body is
+ * forced from here instead.
+ */
+private val translationBodyApplyFingerprint = Fingerprint(
+    definingClass = "Lcom/twitter/translation/util/e;",
+    name = "c",
+    parameters = listOf("Ljava/lang/CharSequence;"),
+    returnType = "V",
+)
+
 private val EXTENSION_CLASS =
     "Llocal/muse/extension/twitter/patches/nativeFeatures/DisplayedTranslation;"
 
@@ -63,5 +77,9 @@ val textSelectionPatch =
                     "invoke-static {p0, p1}, $EXTENSION_CLASS->forceTranslationSelectable(Ljava/lang/Object;Ljava/lang/Object;)V",
                 )
             }
+            translationBodyApplyFingerprint.method.addInstructions(
+                0,
+                "invoke-static {p0}, $EXTENSION_CLASS->forceTranslationBodySelectable(Ljava/lang/Object;)V",
+            )
         }
     }
