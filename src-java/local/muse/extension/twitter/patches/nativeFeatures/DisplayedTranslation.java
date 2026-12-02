@@ -96,11 +96,11 @@ public final class DisplayedTranslation {
             // true, so it cannot undo a movement method X installed after
             // enabling selection (the focal delegate sets
             // LinkMovementMethod, which leaves long-press selection dead
-            // on device). Restore the movement method AOSP pairs with
-            // selectable text; TextView itself then still dispatches
-            // taps on ClickableSpans.
-            view.setMovementMethod(
-                    android.text.method.ArrowKeyMovementMethod.getInstance());
+            // on device). Plain ArrowKeyMovementMethod revived selection
+            // but broke link taps (TextView's span-click fallback only
+            // covers auto-linked text), so install the hybrid that keeps
+            // ArrowKey selection and dispatches ClickableSpan taps itself.
+            view.setMovementMethod(SelectableLinkMovementMethod.getInstance());
         } catch (Exception ignored) {
         }
     }

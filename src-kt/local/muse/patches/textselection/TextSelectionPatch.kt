@@ -16,9 +16,10 @@ import local.muse.utils.extendWithBundled
  * TextView (its field c) set through f(CharSequence). X enables
  * selection there and then installs LinkMovementMethod, which leaves
  * long-press selection dead; the extension re-asserts the selectable
- * state together with ArrowKeyMovementMethod, the movement method AOSP
- * pairs with selectable text (TextView itself still dispatches taps on
- * ClickableSpans).
+ * state together with a hybrid movement method (ArrowKeyMovementMethod
+ * for selection plus explicit ClickableSpan tap dispatch — plain
+ * ArrowKey left link taps dead, because TextView's own span-click
+ * fallback only covers auto-linked text).
  *
  * The TRANSLATED body cannot be covered this way: a tint probe build
  * (0.7.21) proved on device that in the translated state no TextView
@@ -41,7 +42,7 @@ private val EXTENSION_CLASS =
 val textSelectionPatch =
     bytecodePatch(
         name = "Selectable post text (detail)",
-        description = "Makes the original post text on the detail screen selectable with a long press, so any part of it can be copied. The translated text is drawn by a custom renderer and cannot be selected in place; use the 'テキストを選択' share-menu entry for it instead.",
+        description = "Makes the original post text on the detail screen selectable with a long press, so any part of it can be copied; link and mention taps keep working via a hybrid movement method. The translated text is drawn by a custom renderer and cannot be selected in place; long-press the post (or use the 'テキストを選択' share-menu entry) to select it in a dialog instead.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_X)
